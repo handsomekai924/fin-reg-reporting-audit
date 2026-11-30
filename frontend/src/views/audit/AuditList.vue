@@ -35,7 +35,9 @@
       <el-table-column prop="action" label="动作" min-width="190" />
       <el-table-column prop="object_type" label="对象" min-width="120" />
       <el-table-column prop="detail" label="详情" min-width="150" />
-      <el-table-column prop="created_at" label="时间" min-width="170" />
+      <el-table-column label="时间" min-width="170">
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
     </el-table>
   </div>
 </template>
@@ -47,6 +49,7 @@ import { ElMessage } from 'element-plus'
 import * as api from '../../api/audit'
 import { getReport, listReports } from '../../api/report'
 import { useUserStore } from '../../stores/user'
+import { formatDateTime } from '../../utils/datetime'
 
 const user = useUserStore()
 const canViewLogs = computed(() => ['auditor', 'admin'].includes(user.role))
