@@ -30,7 +30,7 @@
       <el-table-column prop="template_code" label="模板" width="100" />
       <el-table-column prop="template_version" label="版本" width="70" />
       <el-table-column prop="period_value" label="期次" width="100" />
-      <el-table-column prop="org_code" label="机构" width="110" />
+      <el-table-column prop="org_code" label="机构" min-width="130" />
       <el-table-column prop="status" label="状态" width="110" />
       <el-table-column prop="created_at" label="生成时间" min-width="170" />
       <el-table-column label="操作" width="90">
@@ -52,7 +52,7 @@
         <el-table-column prop="item_code" label="数据项" width="190" />
         <el-table-column prop="item_name" label="名称" min-width="160" />
         <el-table-column prop="value" label="数值" width="140" align="right" />
-        <el-table-column prop="unit" label="单位" width="80" />
+        <el-table-column prop="unit" label="单位" min-width="80" />
       </el-table>
 
       <template #footer>
