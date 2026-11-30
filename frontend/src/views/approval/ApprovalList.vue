@@ -20,7 +20,9 @@
       <el-table-column prop="status" label="状态" width="130" />
       <el-table-column prop="created_by" label="创建人" min-width="120" />
       <el-table-column prop="checksum" label="校验和" min-width="220" />
-      <el-table-column prop="created_at" label="创建时间" min-width="170" />
+      <el-table-column label="创建时间" min-width="170">
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="260">
         <template #default="{ row }">
           <el-button
@@ -64,7 +66,9 @@
       <el-table-column prop="result" label="结果" width="100" />
       <el-table-column prop="code" label="代码" width="100" />
       <el-table-column prop="message" label="说明" min-width="240" />
-      <el-table-column prop="received_at" label="回执时间" min-width="170" />
+      <el-table-column label="回执时间" min-width="170">
+        <template #default="{ row }">{{ formatDateTime(row.received_at) }}</template>
+      </el-table-column>
     </el-table>
   </div>
 </template>
@@ -76,6 +80,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import * as api from '../../api/approval'
 import { listReports } from '../../api/report'
 import { useUserStore } from '../../stores/user'
+import { formatDateTime } from '../../utils/datetime'
 
 const instances = ref([])
 const instanceId = ref(null)
