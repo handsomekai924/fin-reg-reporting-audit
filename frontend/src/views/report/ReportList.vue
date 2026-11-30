@@ -32,7 +32,9 @@
       <el-table-column prop="period_value" label="期次" width="100" />
       <el-table-column prop="org_code" label="机构" min-width="130" />
       <el-table-column prop="status" label="状态" width="110" />
-      <el-table-column prop="created_at" label="生成时间" min-width="170" />
+      <el-table-column label="生成时间" min-width="170">
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="90">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">查看</el-button>
@@ -68,6 +70,7 @@ import { ElMessage } from 'element-plus'
 
 import { listPeriods, listTemplates } from '../../api/template'
 import * as api from '../../api/report'
+import { formatDateTime } from '../../utils/datetime'
 
 const templates = ref([])
 const periods = ref([])
