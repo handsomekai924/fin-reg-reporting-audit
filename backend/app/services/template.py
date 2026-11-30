@@ -1,7 +1,8 @@
-from datetime import date, datetime
+import calendar
+from datetime import date, datetime, timedelta
 
 from ..extensions import db
-from ..models.template import FREQUENCIES, ReportTemplate, TemplateItem
+from ..models.template import FREQUENCIES, ReportTemplate, ReportingPeriod, TemplateItem
 
 DATA_TYPES = ("DECIMAL", "INTEGER", "STRING", "DATE", "BOOLEAN")
 
@@ -260,3 +261,86 @@ def clone_template(template):
 
     db.session.commit()
     return cloned
+
+
+def _month_end(year, month):
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
+def _adjust_deadline(day):
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+def _period_definitions(frequency, year):
+    definitions = []
+    if frequency == "MONTHLY":
+        for month in range(1, 13):
+            definitions.append(
+                (f"{year}-{month:02d}", date(year, month, 1), _month_end(year, month))
+            )
+    elif frequency == "QUARTERLY":
+        for quarter in range(1, 5):
+            definitions.append(
+                (
+                    f"{year}-Q{quarter}",
+                    date(year, quarter * 3 - 2, 1),
+                    _month_end(year, quarter * 3),
+                )
+            )
+    elif frequency == "SEMIANNUAL":
+        for half in range(1, 3):
+            definitions.append(
+                (
+                    f"{year}-H{half}",
+                    date(year, half * 6 - 5, 1),
+                    _month_end(year, half * 6),
+                )
+            )
+    else:
+        definitions.append((f"{year}", date(year, 1, 1), date(year, 12, 31)))
+    return definitions
+
+
+def generate_periods(template, year):
+    if template.status != "PUBLISHED":
+        raise ValidationError("只有已发布的模板可以生成期次")
+    if not isinstance(year, int) or year < 2000 or year > 2100:
+        raise ValidationError("年份应在 2000 到 2100 之间")
+
+    existing = {
+        period.period_value
+        for period in ReportingPeriod.query.filter_by(template_id=template.id).all()
+    }
+
+    created = 0
+    skipped = 0
+    for value, start, end in _period_definitions(template.frequency, year):
+        if value in existing:
+            skipped += 1
+            continue
+        deadline = _adjust_deadline(end + timedelta(days=15))
+        db.session.add(
+            ReportingPeriod(
+                template_id=template.id,
+                period_type=template.frequency,
+                period_value=value,
+                start_date=start,
+                end_date=end,
+                deadline=deadline,
+            )
+        )
+        created += 1
+
+    db.session.commit()
+    return created, skipped
+
+
+def list_periods(template_id=None, year=None):
+    query = ReportingPeriod.query
+    if template_id:
+        query = query.filter_by(template_id=template_id)
+    if year:
+        query = query.filter(ReportingPeriod.period_value.like(f"{year}%"))
+    return query.order_by(ReportingPeriod.period_value).all()

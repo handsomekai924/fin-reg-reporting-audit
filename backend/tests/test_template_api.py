@@ -143,3 +143,55 @@ def test_clone_template_creates_new_version(client):
     client.post(f"/api/v1/templates/{data['id']}/publish", headers=REPORTER)
     old = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER).get_json()["data"]
     assert old["status"] == "DEPRECATED"
+
+
+def test_generate_monthly_periods(client):
+    template_id = publish_ready_template(client)
+    client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+
+    response = client.post(
+        "/api/v1/periods/generate",
+        json={"template_id": template_id, "year": 2026},
+        headers=REPORTER,
+    )
+    assert response.status_code == 200
+    assert response.get_json()["data"] == {"created": 12, "skipped": 0}
+
+    again = client.post(
+        "/api/v1/periods/generate",
+        json={"template_id": template_id, "year": 2026},
+        headers=REPORTER,
+    )
+    assert again.get_json()["data"] == {"created": 0, "skipped": 12}
+
+    periods = client.get(
+        f"/api/v1/periods?template_id={template_id}", headers=REPORTER
+    ).get_json()["data"]
+    assert len(periods) == 12
+    assert periods[0]["period_value"] == "2026-01"
+
+
+def test_deadline_moves_to_monday(client):
+    template_id = publish_ready_template(client)
+    client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+    client.post(
+        "/api/v1/periods/generate",
+        json={"template_id": template_id, "year": 2026},
+        headers=REPORTER,
+    )
+    periods = client.get(
+        f"/api/v1/periods?template_id={template_id}", headers=REPORTER
+    ).get_json()["data"]
+    january = periods[0]
+    assert january["end_date"] == "2026-01-31"
+    assert january["deadline"] == "2026-02-16"
+
+
+def test_generate_periods_requires_published(client):
+    template_id = create_template(client, code="G03").get_json()["data"]["id"]
+    response = client.post(
+        "/api/v1/periods/generate",
+        json={"template_id": template_id, "year": 2026},
+        headers=REPORTER,
+    )
+    assert response.status_code == 400

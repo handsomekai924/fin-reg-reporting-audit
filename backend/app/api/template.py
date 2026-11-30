@@ -126,3 +126,28 @@ def clone_template(template_id):
         return error
     cloned = service.clone_template(template)
     return ok(cloned.to_dict(with_items=True), "created")
+
+
+@bp.get("/periods")
+@require_roles(*READ_ROLES)
+def list_periods():
+    template_id = request.args.get("template_id", type=int)
+    year = request.args.get("year", type=int)
+    periods = service.list_periods(template_id=template_id, year=year)
+    return ok([period.to_dict() for period in periods])
+
+
+@bp.post("/periods/generate")
+@require_roles(*WRITE_ROLES)
+def generate_periods():
+    data = _payload()
+    template, error = _template_or_none(data.get("template_id"))
+    if error:
+        return error
+    year = data.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        return fail("年份不能为空", 40002, 400)
+    created, skipped = service.generate_periods(template, year)
+    return ok({"created": created, "skipped": skipped})
