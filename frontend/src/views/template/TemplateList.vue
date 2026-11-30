@@ -23,7 +23,7 @@
     <el-table v-loading="loading" :data="templates" border>
       <el-table-column prop="code" label="编码" width="110" />
       <el-table-column prop="name" label="名称" min-width="180" />
-      <el-table-column label="频率" width="90">
+      <el-table-column label="频率" min-width="100">
         <template #default="{ row }">{{ FREQUENCY_LABELS[row.frequency] }}</template>
       </el-table-column>
       <el-table-column prop="version" label="版本" width="70" />
@@ -34,7 +34,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="effective_from" label="生效日期" width="110" />
+      <el-table-column prop="effective_from" label="生效日期" min-width="120" />
       <el-table-column label="操作" width="230">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">
@@ -110,8 +110,8 @@
       <el-table :data="detail.items" border size="small">
         <el-table-column prop="item_code" label="编码" width="150" />
         <el-table-column prop="name" label="名称" min-width="150" />
-        <el-table-column prop="data_type" label="类型" width="90" />
-        <el-table-column prop="unit" label="单位" width="70" />
+        <el-table-column prop="data_type" label="类型" min-width="100" />
+        <el-table-column prop="unit" label="单位" min-width="80" />
         <el-table-column label="必填" width="60">
           <template #default="{ row }">{{ row.required ? '是' : '否' }}</template>
         </el-table-column>

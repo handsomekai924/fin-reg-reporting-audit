@@ -22,12 +22,12 @@
 
     <el-table v-loading="loading" :data="periods" border>
       <el-table-column prop="period_value" label="期次" width="120" />
-      <el-table-column prop="period_type" label="周期" width="110">
+      <el-table-column prop="period_type" label="周期" min-width="120">
         <template #default="{ row }">{{ FREQUENCY_LABELS[row.period_type] }}</template>
       </el-table-column>
-      <el-table-column prop="start_date" label="开始日期" width="110" />
-      <el-table-column prop="end_date" label="结束日期" width="110" />
-      <el-table-column prop="deadline" label="截止日期" width="110" />
+      <el-table-column prop="start_date" label="开始日期" min-width="120" />
+      <el-table-column prop="end_date" label="结束日期" min-width="120" />
+      <el-table-column prop="deadline" label="截止日期" min-width="120" />
       <el-table-column prop="status" label="状态" width="90" />
     </el-table>
   </div>
