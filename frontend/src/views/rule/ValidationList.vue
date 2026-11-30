@@ -25,14 +25,14 @@
         </template>
       </el-table-column>
       <el-table-column prop="issue_count" label="问题数" width="80" />
-      <el-table-column prop="duration_ms" label="耗时(ms)" width="90" />
+      <el-table-column prop="duration_ms" label="耗时(ms)" min-width="100" />
     </el-table>
 
     <el-table :data="issues" border>
       <el-table-column prop="rule_code" label="规则" width="100" />
       <el-table-column prop="item_code" label="数据项" width="150" />
-      <el-table-column prop="actual" label="实际值" width="120" />
-      <el-table-column prop="expected" label="期望值" width="120" />
+      <el-table-column prop="actual" label="实际值" min-width="130" />
+      <el-table-column prop="expected" label="期望值" min-width="130" />
       <el-table-column prop="message" label="说明" min-width="220" />
       <el-table-column label="操作" width="130">
         <template #default="{ row }">
@@ -44,8 +44,8 @@
     <el-table :data="tasks" border>
       <el-table-column prop="id" label="任务" width="70" />
       <el-table-column prop="issue_id" label="问题" width="70" />
-      <el-table-column prop="assignee" label="负责人" width="110" />
-      <el-table-column prop="due_date" label="期限" width="110" />
+      <el-table-column prop="assignee" label="负责人" min-width="120" />
+      <el-table-column prop="due_date" label="期限" min-width="120" />
       <el-table-column prop="status" label="状态" width="100" />
       <el-table-column prop="resolution" label="整改说明" min-width="180" />
       <el-table-column label="操作" width="120">

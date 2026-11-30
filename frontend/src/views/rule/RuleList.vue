@@ -8,12 +8,12 @@
     <el-table v-loading="loading" :data="rules" border>
       <el-table-column prop="code" label="编码" width="110" />
       <el-table-column prop="name" label="名称" min-width="160" />
-      <el-table-column label="类型" width="110">
+      <el-table-column label="类型" min-width="120">
         <template #default="{ row }">{{ RULE_TYPE_LABELS[row.rule_type] }}</template>
       </el-table-column>
       <el-table-column prop="severity" label="级别" width="90" />
       <el-table-column prop="expression" label="表达式" min-width="180" />
-      <el-table-column prop="tolerance" label="容差" width="90" />
+      <el-table-column prop="tolerance" label="容差" min-width="100" />
       <el-table-column label="启用" width="80">
         <template #default="{ row }">{{ row.enabled ? '是' : '否' }}</template>
       </el-table-column>
