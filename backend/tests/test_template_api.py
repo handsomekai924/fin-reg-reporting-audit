@@ -1,0 +1,94 @@
+REPORTER = {"X-Role": "reporter"}
+
+
+def create_template(client, code="G01"):
+    response = client.post(
+        "/api/v1/templates",
+        json={"code": code, "name": "资产负债项目统计表", "frequency": "MONTHLY"},
+        headers=REPORTER,
+    )
+    return response
+
+
+def test_create_and_get_template(client):
+    response = create_template(client)
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["code"] == 0
+    template_id = body["data"]["id"]
+    assert body["data"]["status"] == "DRAFT"
+    assert body["data"]["version"] == 1
+
+    detail = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER)
+    assert detail.status_code == 200
+    assert detail.get_json()["data"]["code"] == "G01"
+
+
+def test_duplicate_template_code(client):
+    create_template(client)
+    response = create_template(client)
+    assert response.status_code == 400
+    assert response.get_json()["code"] == 40001
+
+
+def test_template_requires_code_and_name(client):
+    response = client.post("/api/v1/templates", json={}, headers=REPORTER)
+    assert response.status_code == 400
+
+
+def test_item_crud(client):
+    template_id = create_template(client).get_json()["data"]["id"]
+
+    created = client.post(
+        f"/api/v1/templates/{template_id}/items",
+        json={
+            "item_code": "G01_ASSET_LOAN",
+            "name": "各项贷款",
+            "data_type": "DECIMAL",
+            "unit": "万元",
+            "required": True,
+            "caliber": "贷款本金余额，不含应计利息",
+            "source_table": "loan_record",
+            "source_field": "balance",
+        },
+        headers=REPORTER,
+    )
+    assert created.status_code == 200
+    item_id = created.get_json()["data"]["id"]
+
+    detail = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER)
+    assert len(detail.get_json()["data"]["items"]) == 1
+    assert detail.get_json()["data"]["items"][0]["caliber"].startswith("贷款本金")
+
+    updated = client.put(
+        f"/api/v1/templates/{template_id}/items/{item_id}",
+        json={"unit": "元"},
+        headers=REPORTER,
+    )
+    assert updated.status_code == 200
+    assert updated.get_json()["data"]["unit"] == "元"
+
+    deleted = client.delete(
+        f"/api/v1/templates/{template_id}/items/{item_id}", headers=REPORTER
+    )
+    assert deleted.status_code == 200
+
+
+def test_duplicate_item_code(client):
+    template_id = create_template(client).get_json()["data"]["id"]
+    payload = {"item_code": "A", "name": "项目A"}
+    client.post(f"/api/v1/templates/{template_id}/items", json=payload, headers=REPORTER)
+    response = client.post(
+        f"/api/v1/templates/{template_id}/items", json=payload, headers=REPORTER
+    )
+    assert response.status_code == 400
+
+
+def test_role_forbidden(client):
+    response = client.post(
+        "/api/v1/templates",
+        json={"code": "G02", "name": "利润表"},
+        headers={"X-Role": "auditor"},
+    )
+    assert response.status_code == 403
+    assert response.get_json()["code"] == 40300

@@ -1,6 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from ..extensions import db
+
+
+def _utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 FREQUENCIES = ("MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY")
 TEMPLATE_STATUSES = ("DRAFT", "PUBLISHED", "DEPRECATED")
@@ -17,9 +21,9 @@ class ReportTemplate(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     status = db.Column(db.String(16), nullable=False, default="DRAFT", index=True)
     effective_from = db.Column(db.Date)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
     updated_at = db.Column(
-        db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        db.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow
     )
 
     items = db.relationship(
@@ -113,7 +117,7 @@ class ReportingPeriod(db.Model):
     end_date = db.Column(db.Date, nullable=False)
     deadline = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(16), nullable=False, default="OPEN")
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
 
     __table_args__ = (
         db.UniqueConstraint("template_id", "period_value", name="uq_period_template_value"),
