@@ -1,0 +1,145 @@
+<template>
+  <div class="page">
+    <div class="toolbar">
+      <el-select v-model="instanceId" placeholder="报表" class="instance" @change="loadDetail">
+        <el-option
+          v-for="item in instances"
+          :key="item.id"
+          :label="`${item.id} ${item.template_code} ${item.period_value}`"
+          :value="item.id"
+        />
+      </el-select>
+      <el-select v-model="itemCode" placeholder="数据项" class="item" :disabled="!instanceId">
+        <el-option
+          v-for="cell in cells"
+          :key="cell.item_code"
+          :label="`${cell.item_code} ${cell.item_name}`"
+          :value="cell.item_code"
+        />
+      </el-select>
+      <el-button :disabled="!instanceId || !itemCode" @click="loadLineage">查看血缘</el-button>
+      <el-button :disabled="!instanceId" @click="exportReport">下载报表</el-button>
+    </div>
+
+    <el-table :data="lineage.sources" border>
+      <el-table-column prop="table" label="来源表" width="190" />
+      <el-table-column prop="pk" label="记录主键" width="100" />
+      <el-table-column prop="field" label="字段" width="110" />
+      <el-table-column prop="value" label="原始值" width="140" align="right" />
+    </el-table>
+
+    <el-table v-if="canViewLogs" v-loading="loadingLogs" :data="logs" border>
+      <el-table-column prop="id" label="编号" width="70" />
+      <el-table-column prop="actor" label="操作人" width="110" />
+      <el-table-column prop="role" label="角色" width="100" />
+      <el-table-column prop="action" label="动作" min-width="190" />
+      <el-table-column prop="object_type" label="对象" width="120" />
+      <el-table-column prop="detail" label="详情" min-width="150" />
+      <el-table-column prop="created_at" label="时间" min-width="170" />
+    </el-table>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+
+import * as api from '../../api/audit'
+import { getReport, listReports } from '../../api/report'
+import { useUserStore } from '../../stores/user'
+
+const user = useUserStore()
+const canViewLogs = computed(() => ['auditor', 'admin'].includes(user.role))
+
+const instances = ref([])
+const instanceId = ref(null)
+const cells = ref([])
+const itemCode = ref('')
+const lineage = ref({ sources: [] })
+const logs = ref([])
+const loadingLogs = ref(false)
+
+async function loadInstances() {
+  try {
+    const response = await listReports()
+    instances.value = response.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function loadDetail() {
+  itemCode.value = ''
+  lineage.value = { sources: [] }
+  if (!instanceId.value) return
+  try {
+    const response = await getReport(instanceId.value)
+    cells.value = response.data.cells
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function loadLineage() {
+  try {
+    const response = await api.getLineage(instanceId.value, itemCode.value)
+    lineage.value = response.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function exportReport() {
+  try {
+    const blob = await api.downloadReport(instanceId.value)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `report_${instanceId.value}.xlsx`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function loadLogs() {
+  if (!canViewLogs.value) return
+  loadingLogs.value = true
+  try {
+    const response = await api.listLogs()
+    logs.value = response.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  } finally {
+    loadingLogs.value = false
+  }
+}
+
+onMounted(async () => {
+  await loadInstances()
+  await loadLogs()
+})
+</script>
+
+<style scoped>
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.instance {
+  width: 280px;
+}
+
+.item {
+  width: 240px;
+}
+</style>
