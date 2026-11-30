@@ -41,13 +41,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             IFS=','
             for prefix in $branches; do
                 case "$name" in
-                    "$prefix"*) ok=1 ;;
+                    $prefix) ok=1 ;;
                 esac
             done
             IFS="$old_ifs"
             if [ "$ok" -ne 1 ]; then
                 echo "[account-guard] Branch '$name' is not owned by the current account." >&2
-                echo "[account-guard] Allowed branch prefixes: $branches" >&2
+                echo "[account-guard] Allowed branches: $branches" >&2
                 status=1
             fi
             ;;

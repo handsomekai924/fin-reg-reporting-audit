@@ -31,11 +31,11 @@ $ErrorActionPreference = 'Stop'
 
 # ==================== 只改这里：5 个账号 ====================
 $Accounts = @{
-    u1 = @{ Name = 'luyating';    Email = '2330574870@qq.com'; Host = 'github-u1'; Branch = 'chore/,docs/,feature/luyating-' }
-    u2 = @{ Name = 'wangziyi';    Email = '2567440927@qq.com'; Host = 'github-u2'; Branch = 'feature/wangziyi-' }
-    u3 = @{ Name = 'zhangjiping'; Email = '874593031@qq.com';  Host = 'github-u3'; Branch = 'feature/zhangjiping-' }
-    u4 = @{ Name = 'yuziting';    Email = '1427186823@qq.com'; Host = 'github-u4'; Branch = 'feature/yuziting-' }
-    u5 = @{ Name = 'houwei';      Email = '3363526491@qq.com'; Host = 'github-u5'; Branch = 'feature/houwei-' }
+    u1 = @{ Name = 'luyating';    Email = '2330574870@qq.com'; Host = 'github-u1'; Branch = 'chore/scaffold,feature/luyating' }
+    u2 = @{ Name = 'wangziyi';    Email = '2567440927@qq.com'; Host = 'github-u2'; Branch = 'feature/wangziyi' }
+    u3 = @{ Name = 'zhangjiping'; Email = '874593031@qq.com';  Host = 'github-u3'; Branch = 'feature/zhangjiping' }
+    u4 = @{ Name = 'yuziting';    Email = '1427186823@qq.com'; Host = 'github-u4'; Branch = 'feature/yuziting' }
+    u5 = @{ Name = 'houwei';      Email = '3363526491@qq.com'; Host = 'github-u5'; Branch = 'feature/houwei' }
 }
 
 # 文件归属：每个账号只能提交自己功能相关的文件（逗号分隔，支持通配符）
@@ -114,7 +114,7 @@ try {
     # 统一使用仓库内的钩子目录，守卫每次提交和推送
     git config --local core.hooksPath .githooks
 
-    # 记录当前账号：SSH 别名|邮箱|允许的分支前缀|允许的文件路径，供 .githooks 校验
+    # 记录当前账号：SSH 别名|邮箱|允许的分支|允许的文件路径，供 .githooks 校验
     $gitDir = (git rev-parse --git-dir).Trim()
     Set-Content -LiteralPath (Join-Path $gitDir 'current-account') `
         -Value "$accountHost|$($target.Email)|$($target.Branch)|$($Paths[$Account])" -Encoding ascii

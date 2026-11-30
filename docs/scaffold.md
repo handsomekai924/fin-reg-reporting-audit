@@ -19,7 +19,7 @@ git pull --rebase
 git switch -c chore/scaffold
 ```
 
-说明：u1（luyating）允许提交的分支前缀是 `chore/`、`docs/`、`feature/luyating-`，`main` 只能通过 PR 合并，钩子会拒绝在 `main` 上提交。
+说明：u1（luyating）允许提交的分支是 `chore/`、`docs/`、`feature/luyating`，`main` 只能通过 PR 合并，钩子会拒绝在 `main` 上提交。
 
 ## 3. 目标结构
 

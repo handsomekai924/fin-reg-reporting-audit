@@ -32,14 +32,14 @@ old_ifs="$IFS"
 IFS=','
 for prefix in $branches; do
     case "$branch" in
-        "$prefix"*) allowed=1 ;;
+        $prefix) allowed=1 ;;
     esac
 done
 IFS="$old_ifs"
 
 if [ "$allowed" -ne 1 ]; then
     echo "[account-guard] Commit blocked: branch '$branch' is not owned by the current account." >&2
-    echo "[account-guard] Allowed branch prefixes: $branches" >&2
+    echo "[account-guard] Allowed branches: $branches" >&2
     echo "[account-guard] main only accepts pull requests; commit on your own branch." >&2
     exit 1
 fi
