@@ -13,6 +13,7 @@ def create_app(config_object="app.config.Config"):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    from . import models  # noqa: F401
     from .api import api_bp
 
     app.register_blueprint(api_bp, url_prefix="/api/v1")
