@@ -5,7 +5,7 @@ import Forbidden from '../views/Forbidden.vue'
 import LoginView from '../views/login/LoginView.vue'
 import { useUserStore } from '../stores/user'
 
-const modules = import.meta.glob('./modules/*.js', { eager: true })
+const modules = import.meta.glob(['./*.js', '!./index.js'], { eager: true })
 const children = Object.values(modules).flatMap((mod) => mod.default || [])
 
 const routes = [
