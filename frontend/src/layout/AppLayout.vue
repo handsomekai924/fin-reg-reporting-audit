@@ -12,11 +12,10 @@
     <el-container>
       <el-header class="header">
         <span class="page-title">{{ route.meta.title }}</span>
-        <div class="role">
-          <span class="role-label">角色</span>
-          <el-select :model-value="user.role" size="small" class="role-select" @change="onRoleChange">
-            <el-option v-for="item in ROLES" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+        <div class="user">
+          <span class="user-name">{{ user.displayName }}</span>
+          <el-tag size="small" type="info">{{ ROLE_LABELS[user.role] }}</el-tag>
+          <el-button link type="primary" @click="logout">退出</el-button>
         </div>
       </el-header>
 
@@ -31,7 +30,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { ROLES, useUserStore } from '../stores/user'
+import { ROLE_LABELS, useUserStore } from '../stores/user'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,19 +43,16 @@ const menu = computed(() => {
     .map((item) => ({ path: `/${item.path}`, title: item.meta.title }))
 })
 
+function logout() {
+  user.logout()
+  router.replace({ name: 'login' })
+}
+
 onMounted(() => {
   if (route.path === '/' && menu.value.length) {
     router.replace(menu.value[0].path)
   }
 })
-
-function onRoleChange(role) {
-  user.setRole(role)
-  const roles = route.meta.roles || []
-  if (roles.length && !roles.includes(role)) {
-    router.replace({ name: 'forbidden' })
-  }
-}
 </script>
 
 <style scoped>
@@ -100,19 +96,15 @@ function onRoleChange(role) {
   color: #303133;
 }
 
-.role {
+.user {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.role-label {
+.user-name {
   font-size: 13px;
   color: #606266;
-}
-
-.role-select {
-  width: 110px;
 }
 
 .main {

@@ -1,21 +1,38 @@
 import { defineStore } from 'pinia'
 
-export const ROLES = [
-  { value: 'admin', label: '管理员' },
-  { value: 'reporter', label: '报送员' },
-  { value: 'reviewer', label: '复核员' },
-  { value: 'approver', label: '审批员' },
-  { value: 'auditor', label: '审计员' }
-]
+import { login as loginApi } from '../api/auth'
+
+export const ROLE_LABELS = {
+  admin: '管理员',
+  reporter: '报送员',
+  reviewer: '复核员',
+  approver: '审批员',
+  auditor: '审计员'
+}
 
 export const useUserStore = defineStore('user', {
   state: () => ({
-    role: localStorage.getItem('role') || 'admin'
+    token: localStorage.getItem('token') || '',
+    user: JSON.parse(localStorage.getItem('user') || 'null')
   }),
+  getters: {
+    role: (state) => state.user?.role || '',
+    displayName: (state) => state.user?.display_name || state.user?.username || ''
+  },
   actions: {
-    setRole(role) {
-      this.role = role
-      localStorage.setItem('role', role)
+    async login(username, password) {
+      const response = await loginApi({ username, password })
+      this.token = response.data.token
+      this.user = response.data.user
+      localStorage.setItem('token', this.token)
+      localStorage.setItem('user', JSON.stringify(this.user))
+      return this.user
+    },
+    logout() {
+      this.token = ''
+      this.user = null
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
     }
   }
 })

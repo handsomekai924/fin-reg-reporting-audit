@@ -6,6 +6,7 @@ from app.extensions import db
 
 class TestingConfig:
     TESTING = True
+    SECRET_KEY = "test-secret"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 

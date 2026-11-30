@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import AppLayout from '../layout/AppLayout.vue'
 import Forbidden from '../views/Forbidden.vue'
+import LoginView from '../views/login/LoginView.vue'
 import { useUserStore } from '../stores/user'
 
 const modules = import.meta.glob('./modules/*.js', { eager: true })
@@ -11,8 +12,13 @@ const routes = [
   {
     path: '/',
     component: AppLayout,
-    meta: { public: true },
     children
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: { public: true }
   },
   {
     path: '/403',
@@ -32,12 +38,15 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.public) {
-    return true
+  const user = useUserStore()
+  if (to.name === 'login') {
+    return user.token ? { path: '/' } : true
+  }
+  if (!user.token && !to.meta.public) {
+    return { name: 'login', query: { redirect: to.fullPath } }
   }
   const roles = to.meta.roles || []
-  const user = useUserStore()
-  if (!roles.length || !roles.includes(user.role)) {
+  if (roles.length && !roles.includes(user.role)) {
     return { name: 'forbidden' }
   }
   return true

@@ -9,13 +9,23 @@ const request = axios.create({
 
 request.interceptors.request.use((config) => {
   const user = useUserStore()
-  config.headers['X-Role'] = user.role
+  if (user.token) {
+    config.headers.Authorization = `Bearer ${user.token}`
+  }
   return config
 })
 
 request.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    const status = error.response?.status
+    if (status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login')
+      }
+    }
     const body = error.response?.data
     return Promise.reject({
       code: body?.code || 50000,
