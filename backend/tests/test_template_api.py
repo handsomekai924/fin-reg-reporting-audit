@@ -92,3 +92,54 @@ def test_role_forbidden(client):
     )
     assert response.status_code == 403
     assert response.get_json()["code"] == 40300
+
+
+def publish_ready_template(client):
+    template_id = create_template(client, code="G01").get_json()["data"]["id"]
+    client.post(
+        f"/api/v1/templates/{template_id}/items",
+        json={"item_code": "A", "name": "项目A", "caliber": "口径说明"},
+        headers=REPORTER,
+    )
+    return template_id
+
+
+def test_publish_template(client):
+    template_id = publish_ready_template(client)
+    response = client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+    assert response.status_code == 200
+    data = response.get_json()["data"]
+    assert data["status"] == "PUBLISHED"
+    assert data["effective_from"] is not None
+    assert data["items"][0]["effective_from"] == data["effective_from"]
+
+
+def test_publish_requires_item(client):
+    template_id = create_template(client, code="G02").get_json()["data"]["id"]
+    response = client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+    assert response.status_code == 400
+
+
+def test_published_template_cannot_edit(client):
+    template_id = publish_ready_template(client)
+    client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+    response = client.put(
+        f"/api/v1/templates/{template_id}", json={"name": "改名"}, headers=REPORTER
+    )
+    assert response.status_code == 400
+
+
+def test_clone_template_creates_new_version(client):
+    template_id = publish_ready_template(client)
+    client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+
+    response = client.post(f"/api/v1/templates/{template_id}/clone", headers=REPORTER)
+    assert response.status_code == 200
+    data = response.get_json()["data"]
+    assert data["version"] == 2
+    assert data["status"] == "DRAFT"
+    assert len(data["items"]) == 1
+
+    client.post(f"/api/v1/templates/{data['id']}/publish", headers=REPORTER)
+    old = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER).get_json()["data"]
+    assert old["status"] == "DEPRECATED"

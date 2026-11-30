@@ -189,3 +189,74 @@ def update_item(template, item, data):
 def delete_item(item):
     db.session.delete(item)
     db.session.commit()
+
+
+def publish_template(template):
+    if template.status != "DRAFT":
+        raise ValidationError("只有草稿状态的模板可以发布")
+    if not template.items:
+        raise ValidationError("发布前至少需要一个数据项")
+
+    if template.effective_from is None:
+        template.effective_from = date.today()
+
+    published = ReportTemplate.query.filter(
+        ReportTemplate.code == template.code,
+        ReportTemplate.id != template.id,
+        ReportTemplate.status == "PUBLISHED",
+    ).all()
+    for other in published:
+        other.status = "DEPRECATED"
+
+    template.status = "PUBLISHED"
+    for item in template.items:
+        if item.effective_from is None:
+            item.effective_from = template.effective_from
+
+    db.session.commit()
+    return template
+
+
+def clone_template(template):
+    if template.status != "PUBLISHED":
+        raise ValidationError("只有已发布的模板可以升版")
+
+    latest = (
+        ReportTemplate.query.filter_by(code=template.code)
+        .order_by(ReportTemplate.version.desc())
+        .first()
+    )
+    version = (latest.version if latest else template.version) + 1
+
+    cloned = ReportTemplate(
+        code=template.code,
+        name=template.name,
+        regulator=template.regulator,
+        frequency=template.frequency,
+        version=version,
+        status="DRAFT",
+        effective_from=None,
+    )
+    db.session.add(cloned)
+    db.session.flush()
+
+    for item in template.items:
+        cloned.items.append(
+            TemplateItem(
+                item_code=item.item_code,
+                name=item.name,
+                data_type=item.data_type,
+                unit=item.unit,
+                required=item.required,
+                sort_order=item.sort_order,
+                caliber=item.caliber,
+                formula=item.formula,
+                source_table=item.source_table,
+                source_field=item.source_field,
+                source_filter=item.source_filter,
+                effective_from=None,
+            )
+        )
+
+    db.session.commit()
+    return cloned

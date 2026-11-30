@@ -106,3 +106,23 @@ def delete_item(template_id, item_id):
         return fail("数据项不存在", 40402, 404)
     service.delete_item(item)
     return ok(None)
+
+
+@bp.post("/templates/<int:template_id>/publish")
+@require_roles(*WRITE_ROLES)
+def publish_template(template_id):
+    template, error = _template_or_none(template_id)
+    if error:
+        return error
+    template = service.publish_template(template)
+    return ok(template.to_dict(with_items=True))
+
+
+@bp.post("/templates/<int:template_id>/clone")
+@require_roles(*WRITE_ROLES)
+def clone_template(template_id):
+    template, error = _template_or_none(template_id)
+    if error:
+        return error
+    cloned = service.clone_template(template)
+    return ok(cloned.to_dict(with_items=True), "created")
