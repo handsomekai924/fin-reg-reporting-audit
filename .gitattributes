@@ -1,0 +1,7 @@
+# 统一换行符：钩子脚本必须是 LF，否则 Windows 上无法执行
+* text=auto
+
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

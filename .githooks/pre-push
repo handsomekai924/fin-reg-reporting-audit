@@ -1,0 +1,57 @@
+#!/bin/sh
+# 推送守卫：远端必须属于当前账号，禁止直接推 main，只能推自己负责的分支。
+
+remote_url="$2"
+gitdir=$(git rev-parse --git-dir)
+account_file="$gitdir/current-account"
+
+if [ ! -f "$account_file" ]; then
+    echo "[account-guard] No account selected, push blocked." >&2
+    exit 1
+fi
+
+host=$(cut -d'|' -f1 "$account_file" | tr -d '\r')
+branches=$(cut -d'|' -f3 "$account_file" | tr -d '\r')
+
+# IdentityOnly 模式下 host 为空，只做分支校验
+if [ -n "$host" ]; then
+    case "$remote_url" in
+        *"$host"*) ;;
+        *)
+            echo "[account-guard] Push blocked: remote '$remote_url' belongs to another account." >&2
+            echo "[account-guard] Current account host alias: $host" >&2
+            exit 1
+            ;;
+    esac
+fi
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -z "$remote_ref" ] && continue
+
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/master)
+            echo "[account-guard] Direct push to main is blocked. Open a pull request instead." >&2
+            status=1
+            ;;
+        refs/heads/*)
+            name=${remote_ref#refs/heads/}
+            ok=0
+            old_ifs="$IFS"
+            IFS=','
+            for prefix in $branches; do
+                case "$name" in
+                    "$prefix"*) ok=1 ;;
+                esac
+            done
+            IFS="$old_ifs"
+            if [ "$ok" -ne 1 ]; then
+                echo "[account-guard] Branch '$name' is not owned by the current account." >&2
+                echo "[account-guard] Allowed branch prefixes: $branches" >&2
+                status=1
+            fi
+            ;;
+    esac
+done
+
+exit $status

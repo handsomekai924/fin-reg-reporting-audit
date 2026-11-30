@@ -58,3 +58,10 @@ pnpm dev
 
 - `backend/`：Flask 后端服务与数据库模型
 - `frontend/`：Vue3 前端页面
+
+## 开发文档
+
+- [开发规则](docs/rules.md)
+- [任务分配与开发计划](docs/tasks.md)
+- [脚手架初始化说明](docs/scaffold.md)
+- [冒烟测试与验收清单](docs/smoke-test.md)

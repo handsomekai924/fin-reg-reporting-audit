@@ -1,0 +1,67 @@
+#!/bin/sh
+# 提交守卫：邮箱、分支、文件归属三重校验。
+
+gitdir=$(git rev-parse --git-dir)
+account_file="$gitdir/current-account"
+
+if [ ! -f "$account_file" ]; then
+    echo "[account-guard] No account selected in this repository." >&2
+    echo "[account-guard] Run: powershell -ExecutionPolicy Bypass -File scripts/switch-account.ps1 u1" >&2
+    exit 1
+fi
+
+expected_email=$(cut -d'|' -f2 "$account_file" | tr -d '\r')
+branches=$(cut -d'|' -f3 "$account_file" | tr -d '\r')
+paths=$(cut -d'|' -f4 "$account_file" | tr -d '\r')
+actual_email=$(git config user.email)
+
+if [ "$actual_email" != "$expected_email" ]; then
+    echo "[account-guard] Commit blocked: user.email is '$actual_email', current account is '$expected_email'." >&2
+    echo "[account-guard] Re-run scripts/switch-account.ps1 and try again." >&2
+    exit 1
+fi
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ -z "$branch" ]; then
+    echo "[account-guard] Detached HEAD: switch to your own branch before committing." >&2
+    exit 1
+fi
+
+allowed=0
+old_ifs="$IFS"
+IFS=','
+for prefix in $branches; do
+    case "$branch" in
+        "$prefix"*) allowed=1 ;;
+    esac
+done
+IFS="$old_ifs"
+
+if [ "$allowed" -ne 1 ]; then
+    echo "[account-guard] Commit blocked: branch '$branch' is not owned by the current account." >&2
+    echo "[account-guard] Allowed branch prefixes: $branches" >&2
+    echo "[account-guard] main only accepts pull requests; commit on your own branch." >&2
+    exit 1
+fi
+
+if [ -z "$paths" ]; then
+    echo "[account-guard] No file ownership configured. Re-run scripts/switch-account.ps1." >&2
+    exit 1
+fi
+
+staged=$(git diff --cached --name-only)
+
+if [ -n "$staged" ]; then
+    # 把逗号分隔的路径通配符转成正则：先转义点号，再转逗号为 |，最后 * 转 .*
+    regex=$(printf '%s' "$paths" | sed -e 's/\./\\./g' -e 's/,/|/g' -e 's/\*/.*/g')
+    bad=$(printf '%s\n' "$staged" | grep -Ev "^(${regex})$")
+
+    if [ -n "$bad" ]; then
+        echo "[account-guard] Commit blocked: files outside this account's ownership:" >&2
+        printf '%s\n' "$bad" | sed 's/^/  /' >&2
+        echo "[account-guard] Ask the feature owner to make the change, or update \$Paths if the plan changed." >&2
+        exit 1
+    fi
+fi
+
+exit 0
