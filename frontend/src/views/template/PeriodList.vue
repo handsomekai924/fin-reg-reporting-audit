@@ -9,7 +9,13 @@
           :value="item.id"
         />
       </el-select>
-      <el-input-number v-model="year" :min="2000" :max="2100" />
+      <el-date-picker
+        v-model="year"
+        type="year"
+        value-format="YYYY"
+        placeholder="年份"
+        class="year"
+      />
       <el-button @click="load">查询</el-button>
       <el-button type="primary" :disabled="!templateId" @click="generate">生成期次</el-button>
     </div>
@@ -42,7 +48,7 @@ const FREQUENCY_LABELS = {
 
 const templates = ref([])
 const templateId = ref(null)
-const year = ref(new Date().getFullYear())
+const year = ref(String(new Date().getFullYear()))
 const periods = ref([])
 const loading = ref(false)
 
@@ -64,7 +70,7 @@ async function load() {
   try {
     const response = await api.listPeriods({
       template_id: templateId.value,
-      year: year.value
+      year: Number(year.value)
     })
     periods.value = response.data
   } catch (error) {
@@ -76,7 +82,7 @@ async function load() {
 
 async function generate() {
   try {
-    const response = await api.generatePeriods(templateId.value, year.value)
+    const response = await api.generatePeriods(templateId.value, Number(year.value))
     const { created, skipped } = response.data
     ElMessage.success(`新增 ${created} 个，跳过 ${skipped} 个`)
     await load()
@@ -103,5 +109,9 @@ onMounted(loadTemplates)
 
 .template {
   width: 260px;
+}
+
+.year {
+  width: 120px;
 }
 </style>
