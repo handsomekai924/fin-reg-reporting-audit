@@ -18,7 +18,7 @@
     <el-table :data="versions" border>
       <el-table-column prop="version_no" label="版本" width="70" />
       <el-table-column prop="status" label="状态" width="130" />
-      <el-table-column prop="created_by" label="创建人" width="110" />
+      <el-table-column prop="created_by" label="创建人" min-width="120" />
       <el-table-column prop="checksum" label="校验和" min-width="220" />
       <el-table-column prop="created_at" label="创建时间" min-width="170" />
       <el-table-column label="操作" width="260">
