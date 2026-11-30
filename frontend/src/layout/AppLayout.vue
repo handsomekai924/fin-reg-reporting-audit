@@ -28,7 +28,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ROLES, useUserStore } from '../stores/user'
@@ -42,6 +42,12 @@ const menu = computed(() => {
   return (layout?.children || [])
     .filter((item) => item.meta?.title && (item.meta.roles || []).includes(user.role))
     .map((item) => ({ path: `/${item.path}`, title: item.meta.title }))
+})
+
+onMounted(() => {
+  if (route.path === '/' && menu.value.length) {
+    router.replace(menu.value[0].path)
+  }
 })
 
 function onRoleChange(role) {
