@@ -22,18 +22,18 @@
     </div>
 
     <el-table :data="lineage.sources" border>
-      <el-table-column prop="table" label="来源表" width="190" />
+      <el-table-column prop="table" label="来源表" min-width="190" />
       <el-table-column prop="pk" label="记录主键" width="100" />
-      <el-table-column prop="field" label="字段" width="110" />
+      <el-table-column prop="field" label="字段" min-width="110" />
       <el-table-column prop="value" label="原始值" width="140" align="right" />
     </el-table>
 
     <el-table v-if="canViewLogs" v-loading="loadingLogs" :data="logs" border>
       <el-table-column prop="id" label="编号" width="70" />
-      <el-table-column prop="actor" label="操作人" width="110" />
-      <el-table-column prop="role" label="角色" width="100" />
+      <el-table-column prop="actor" label="操作人" min-width="120" />
+      <el-table-column prop="role" label="角色" min-width="100" />
       <el-table-column prop="action" label="动作" min-width="190" />
-      <el-table-column prop="object_type" label="对象" width="120" />
+      <el-table-column prop="object_type" label="对象" min-width="120" />
       <el-table-column prop="detail" label="详情" min-width="150" />
       <el-table-column prop="created_at" label="时间" min-width="170" />
     </el-table>
