@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from ..extensions import db
 from ..models.report import ReportInstance
-from ..models.rule import ValidationResult
+from ..models.rule import ValidationResult, ValidationRule
 from ..models.workflow import ApprovalRecord, Receipt, ReportVersion, Submission
 from .validate import create_receipt_task
 
@@ -108,7 +108,12 @@ def _latest_results(instance_id):
 
 
 def assert_validation_ready(instance_id, comment="", require_warning_comment=False):
-    results = _latest_results(instance_id)
+    enabled_ids = {
+        rule.id for rule in ValidationRule.query.filter_by(enabled=True).all()
+    }
+    results = [
+        row for row in _latest_results(instance_id) if row.rule_id in enabled_ids
+    ]
     if not results:
         raise ValidationError("请先执行校验后再提交")
 
