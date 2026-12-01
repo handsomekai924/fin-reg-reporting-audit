@@ -294,6 +294,8 @@ def create_task(issue, assignee, due_date):
     task = RectificationTask(
         issue_id=issue.id,
         instance_id=issue.instance_id,
+        source="VALIDATION",
+        reason=issue.message,
         assignee=assignee or "",
         due_date=parsed_due,
     )
@@ -382,3 +384,24 @@ def update_rule(rule, data):
         rule.enabled = bool(data.get("enabled"))
     db.session.commit()
     return rule
+
+
+def create_receipt_task(instance_id, receipt_id, assignee, due_date, reason):
+    parsed_due = None
+    if due_date:
+        try:
+            parsed_due = date.fromisoformat(due_date)
+        except ValueError:
+            raise ValidationError("日期格式应为 YYYY-MM-DD")
+    task = RectificationTask(
+        issue_id=None,
+        receipt_id=receipt_id,
+        instance_id=instance_id,
+        source="RECEIPT",
+        reason=reason or "",
+        assignee=assignee or "",
+        due_date=parsed_due,
+    )
+    db.session.add(task)
+    db.session.commit()
+    return task

@@ -43,7 +43,13 @@
 
     <el-table :data="tasks" border>
       <el-table-column prop="id" label="任务" width="70" />
+      <el-table-column label="来源" width="90">
+        <template #default="{ row }">
+          {{ SOURCE_LABELS[row.source] || row.source }}
+        </template>
+      </el-table-column>
       <el-table-column prop="issue_id" label="问题" width="70" />
+      <el-table-column prop="reason" label="退回原因" min-width="180" />
       <el-table-column prop="assignee" label="负责人" min-width="120" />
       <el-table-column prop="due_date" label="期限" min-width="120" />
       <el-table-column prop="status" label="状态" width="100" />
@@ -90,6 +96,8 @@ import { ElMessage } from 'element-plus'
 
 import * as api from '../../api/rule'
 import { listReports } from '../../api/report'
+
+const SOURCE_LABELS = { VALIDATION: '校验', RECEIPT: '回执' }
 
 const instances = ref([])
 const instanceId = ref(null)

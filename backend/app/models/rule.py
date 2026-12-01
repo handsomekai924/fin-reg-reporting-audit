@@ -98,8 +98,11 @@ class RectificationTask(db.Model):
     __tablename__ = "rectification_task"
 
     id = db.Column(db.Integer, primary_key=True)
-    issue_id = db.Column(db.Integer, nullable=False, unique=True)
+    issue_id = db.Column(db.Integer, nullable=True, unique=True)
+    receipt_id = db.Column(db.Integer, nullable=True, index=True)
     instance_id = db.Column(db.Integer, nullable=False, index=True)
+    source = db.Column(db.String(16), nullable=False, default="VALIDATION")
+    reason = db.Column(db.String(255), nullable=False, default="")
     assignee = db.Column(db.String(64), nullable=False, default="")
     due_date = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(16), nullable=False, default="OPEN")
@@ -111,7 +114,10 @@ class RectificationTask(db.Model):
         return {
             "id": self.id,
             "issue_id": self.issue_id,
+            "receipt_id": self.receipt_id,
             "instance_id": self.instance_id,
+            "source": self.source,
+            "reason": self.reason,
             "assignee": self.assignee,
             "due_date": self.due_date.isoformat() if self.due_date else None,
             "status": self.status,
