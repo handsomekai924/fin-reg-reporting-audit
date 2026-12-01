@@ -65,3 +65,4 @@ pnpm dev
 - [任务分配与开发计划](docs/tasks.md)
 - [脚手架初始化说明](docs/scaffold.md)
 - [冒烟测试与验收清单](docs/smoke-test.md)
+- [报送全链路流水线](docs/pipeline.md)
