@@ -57,6 +57,45 @@ class ReportTemplate(db.Model):
         return data
 
 
+class DataItem(db.Model):
+    __tablename__ = "data_item"
+
+    id = db.Column(db.Integer, primary_key=True)
+    item_code = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    name = db.Column(db.String(128), nullable=False)
+    data_type = db.Column(db.String(16), nullable=False, default="DECIMAL")
+    unit = db.Column(db.String(16), nullable=False, default="")
+    caliber = db.Column(db.Text, nullable=False, default="")
+    formula = db.Column(db.Text, nullable=False, default="")
+    source_table = db.Column(db.String(64), nullable=False, default="")
+    source_field = db.Column(db.String(64), nullable=False, default="")
+    source_filter = db.Column(db.String(255), nullable=False, default="")
+    version = db.Column(db.Integer, nullable=False, default=1)
+    effective_from = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
+    updated_at = db.Column(
+        db.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "item_code": self.item_code,
+            "name": self.name,
+            "data_type": self.data_type,
+            "unit": self.unit,
+            "caliber": self.caliber,
+            "formula": self.formula,
+            "source_table": self.source_table,
+            "source_field": self.source_field,
+            "source_filter": self.source_filter,
+            "version": self.version,
+            "effective_from": self.effective_from.isoformat()
+            if self.effective_from
+            else None,
+        }
+
+
 class TemplateItem(db.Model):
     __tablename__ = "template_item"
 
@@ -64,43 +103,75 @@ class TemplateItem(db.Model):
     template_id = db.Column(
         db.Integer, db.ForeignKey("report_template.id", ondelete="CASCADE"), nullable=False
     )
+    data_item_id = db.Column(
+        db.Integer, db.ForeignKey("data_item.id"), nullable=False, index=True
+    )
     item_code = db.Column(db.String(64), nullable=False)
-    name = db.Column(db.String(128), nullable=False)
-    data_type = db.Column(db.String(16), nullable=False, default="DECIMAL")
-    unit = db.Column(db.String(16), nullable=False, default="")
     required = db.Column(db.Boolean, nullable=False, default=False)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
-    caliber = db.Column(db.Text, nullable=False, default="")
-    formula = db.Column(db.Text, nullable=False, default="")
-    source_table = db.Column(db.String(64), nullable=False, default="")
-    source_field = db.Column(db.String(64), nullable=False, default="")
-    source_filter = db.Column(db.String(255), nullable=False, default="")
-    effective_from = db.Column(db.Date)
 
     template = db.relationship("ReportTemplate", back_populates="items")
+    data_item = db.relationship("DataItem", lazy="joined")
 
     __table_args__ = (
         db.UniqueConstraint("template_id", "item_code", name="uq_item_template_code"),
     )
 
+    @property
+    def name(self):
+        return self.data_item.name if self.data_item else ""
+
+    @property
+    def data_type(self):
+        return self.data_item.data_type if self.data_item else "DECIMAL"
+
+    @property
+    def unit(self):
+        return self.data_item.unit if self.data_item else ""
+
+    @property
+    def caliber(self):
+        return self.data_item.caliber if self.data_item else ""
+
+    @property
+    def formula(self):
+        return self.data_item.formula if self.data_item else ""
+
+    @property
+    def source_table(self):
+        return self.data_item.source_table if self.data_item else ""
+
+    @property
+    def source_field(self):
+        return self.data_item.source_field if self.data_item else ""
+
+    @property
+    def source_filter(self):
+        return self.data_item.source_filter if self.data_item else ""
+
+    @property
+    def effective_from(self):
+        return self.data_item.effective_from if self.data_item else None
+
     def to_dict(self):
+        master = self.data_item.to_dict() if self.data_item else {}
         return {
             "id": self.id,
             "template_id": self.template_id,
+            "data_item_id": self.data_item_id,
             "item_code": self.item_code,
-            "name": self.name,
-            "data_type": self.data_type,
-            "unit": self.unit,
             "required": self.required,
             "sort_order": self.sort_order,
-            "caliber": self.caliber,
-            "formula": self.formula,
-            "source_table": self.source_table,
-            "source_field": self.source_field,
-            "source_filter": self.source_filter,
-            "effective_from": self.effective_from.isoformat()
-            if self.effective_from
-            else None,
+            "item_version": master.get("version"),
+            "name": master.get("name", ""),
+            "data_type": master.get("data_type", "DECIMAL"),
+            "unit": master.get("unit", ""),
+            "caliber": master.get("caliber", ""),
+            "formula": master.get("formula", ""),
+            "source_table": master.get("source_table", ""),
+            "source_field": master.get("source_field", ""),
+            "source_filter": master.get("source_filter", ""),
+            "effective_from": master.get("effective_from"),
         }
 
 

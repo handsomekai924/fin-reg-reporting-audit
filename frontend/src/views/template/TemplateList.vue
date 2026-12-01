@@ -103,7 +103,7 @@
       <div class="section">
         <span class="section-title">数据项</span>
         <el-button v-if="isDraft" size="small" type="primary" @click="openItem(null)">
-          添加数据项
+          引用数据项
         </el-button>
       </div>
 
@@ -131,52 +131,30 @@
 
     <el-dialog
       v-model="itemVisible"
-      :title="itemForm.id ? '编辑数据项' : '新增数据项'"
-      width="680px"
+      :title="itemForm.id ? '调整引用' : '引用数据项'"
+      width="520px"
     >
-      <el-form :model="itemForm" label-width="100px">
-        <el-form-item label="编码" required>
-          <el-input v-model="itemForm.item_code" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="名称" required>
-          <el-input v-model="itemForm.name" maxlength="128" />
-        </el-form-item>
-        <el-form-item label="数据类型">
-          <el-select v-model="itemForm.data_type" class="full">
-            <el-option v-for="item in DATA_TYPES" :key="item" :label="item" :value="item" />
+      <el-form :model="itemForm" label-width="90px">
+        <el-form-item label="数据项" required>
+          <el-select
+            v-model="itemForm.data_item_id"
+            filterable
+            class="full"
+            :disabled="!!itemForm.id"
+          >
+            <el-option
+              v-for="item in library"
+              :key="item.id"
+              :label="`${item.item_code} ${item.name}`"
+              :value="item.id"
+            />
           </el-select>
-        </el-form-item>
-        <el-form-item label="单位">
-          <el-input v-model="itemForm.unit" maxlength="16" />
-        </el-form-item>
-        <el-form-item label="必填">
-          <el-switch v-model="itemForm.required" />
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="itemForm.sort_order" :min="0" />
         </el-form-item>
-        <el-form-item label="生效日期">
-          <el-date-picker
-            v-model="itemForm.effective_from"
-            type="date"
-            value-format="YYYY-MM-DD"
-            class="full"
-          />
-        </el-form-item>
-        <el-form-item label="口径">
-          <el-input v-model="itemForm.caliber" type="textarea" :rows="3" />
-        </el-form-item>
-        <el-form-item label="公式">
-          <el-input v-model="itemForm.formula" />
-        </el-form-item>
-        <el-form-item label="来源表">
-          <el-input v-model="itemForm.source_table" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="来源字段">
-          <el-input v-model="itemForm.source_field" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="过滤条件">
-          <el-input v-model="itemForm.source_filter" maxlength="255" />
+        <el-form-item label="必填">
+          <el-switch v-model="itemForm.required" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -191,6 +169,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
+import { listItems } from '../../api/item'
 import * as api from '../../api/template'
 
 const FREQUENCY_OPTIONS = [
@@ -235,20 +214,12 @@ const detailTitle = computed(() => (isDraft.value ? '编辑模板' : '模板详�
 
 const itemVisible = ref(false)
 const savingItem = ref(false)
+const library = ref([])
 const itemForm = reactive({
   id: null,
-  item_code: '',
-  name: '',
-  data_type: 'DECIMAL',
-  unit: '',
-  required: false,
+  data_item_id: null,
   sort_order: 0,
-  effective_from: null,
-  caliber: '',
-  formula: '',
-  source_table: '',
-  source_field: '',
-  source_filter: ''
+  required: false
 })
 
 async function load() {
@@ -344,61 +315,48 @@ async function remove(row) {
   }
 }
 
-function openItem(row) {
+async function loadLibrary() {
+  try {
+    const response = await listItems()
+    library.value = response.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function openItem(row) {
+  if (!row) {
+    await loadLibrary()
+  }
   Object.assign(itemForm, {
     id: null,
-    item_code: '',
-    name: '',
-    data_type: 'DECIMAL',
-    unit: '',
-    required: false,
+    data_item_id: null,
     sort_order: 0,
-    effective_from: null,
-    caliber: '',
-    formula: '',
-    source_table: '',
-    source_field: '',
-    source_filter: ''
+    required: false
   })
   if (row) {
     Object.assign(itemForm, {
       id: row.id,
-      item_code: row.item_code,
-      name: row.name,
-      data_type: row.data_type,
-      unit: row.unit,
-      required: row.required,
+      data_item_id: row.data_item_id,
       sort_order: row.sort_order,
-      effective_from: row.effective_from,
-      caliber: row.caliber,
-      formula: row.formula,
-      source_table: row.source_table,
-      source_field: row.source_field,
-      source_filter: row.source_filter
+      required: row.required
     })
   }
   itemVisible.value = true
 }
 
 async function saveItem() {
-  if (!itemForm.item_code.trim() || !itemForm.name.trim()) {
-    ElMessage.error('编码和名称不能为空')
+  if (!itemForm.id && !itemForm.data_item_id) {
+    ElMessage.error('请选择数据项')
     return
   }
   savingItem.value = true
   const payload = {
-    item_code: itemForm.item_code,
-    name: itemForm.name,
-    data_type: itemForm.data_type,
-    unit: itemForm.unit,
-    required: itemForm.required,
     sort_order: itemForm.sort_order,
-    effective_from: itemForm.effective_from,
-    caliber: itemForm.caliber,
-    formula: itemForm.formula,
-    source_table: itemForm.source_table,
-    source_field: itemForm.source_field,
-    source_filter: itemForm.source_filter
+    required: itemForm.required
+  }
+  if (!itemForm.id) {
+    payload.data_item_id = itemForm.data_item_id
   }
   try {
     if (itemForm.id) {

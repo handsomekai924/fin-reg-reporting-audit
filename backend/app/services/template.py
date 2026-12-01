@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 from ..extensions import db
 from ..models.template import FREQUENCIES, ReportTemplate, ReportingPeriod, TemplateItem
+from . import item as item_service
 
 DATA_TYPES = ("DECIMAL", "INTEGER", "STRING", "DATE", "BOOLEAN")
 
@@ -100,39 +101,39 @@ def add_item(template, data):
     if template.status != "DRAFT":
         raise ValidationError("只有草稿状态的模板可以维护数据项")
 
-    item_code = (data.get("item_code") or "").strip()
-    name = (data.get("name") or "").strip()
-    data_type = data.get("data_type") or "DECIMAL"
-
-    if not item_code or not name:
-        raise ValidationError("数据项编码和名称不能为空")
-    if data_type not in DATA_TYPES:
-        raise ValidationError("不支持的数据类型")
+    data_item_id = data.get("data_item_id")
+    if data_item_id:
+        master = item_service.get_item(int(data_item_id))
+        if master is None:
+            raise ValidationError("指标不存在")
+    else:
+        item_code = (data.get("item_code") or "").strip()
+        if not item_code:
+            raise ValidationError("指标编码不能为空")
+        if TemplateItem.query.filter_by(
+            template_id=template.id, item_code=item_code
+        ).first():
+            raise ValidationError("该指标已引用")
+        master = item_service.get_by_code(item_code)
+        if master is None:
+            master = item_service.create_item(data)
 
     exists = TemplateItem.query.filter_by(
-        template_id=template.id, item_code=item_code
+        template_id=template.id, item_code=master.item_code
     ).first()
     if exists:
-        raise ValidationError("数据项编码已存在")
+        raise ValidationError("该指标已引用")
 
-    item = TemplateItem(
+    link = TemplateItem(
         template_id=template.id,
-        item_code=item_code,
-        name=name,
-        data_type=data_type,
-        unit=(data.get("unit") or "").strip(),
+        data_item_id=master.id,
+        item_code=master.item_code,
         required=bool(data.get("required", False)),
         sort_order=int(data.get("sort_order") or 0),
-        caliber=data.get("caliber") or "",
-        formula=data.get("formula") or "",
-        source_table=(data.get("source_table") or "").strip(),
-        source_field=(data.get("source_field") or "").strip(),
-        source_filter=(data.get("source_filter") or "").strip(),
-        effective_from=_parse_date(data.get("effective_from")),
     )
-    db.session.add(item)
+    db.session.add(link)
     db.session.commit()
-    return item
+    return link
 
 
 def get_item(template, item_id):
@@ -143,47 +144,26 @@ def update_item(template, item, data):
     if template.status != "DRAFT":
         raise ValidationError("只有草稿状态的模板可以维护数据项")
 
-    if "item_code" in data:
-        item_code = (data.get("item_code") or "").strip()
-        if not item_code:
-            raise ValidationError("数据项编码不能为空")
-        duplicated = TemplateItem.query.filter(
-            TemplateItem.template_id == template.id,
-            TemplateItem.item_code == item_code,
-            TemplateItem.id != item.id,
-        ).first()
-        if duplicated:
-            raise ValidationError("数据项编码已存在")
-        item.item_code = item_code
-    if "name" in data:
-        name = (data.get("name") or "").strip()
-        if not name:
-            raise ValidationError("数据项名称不能为空")
-        item.name = name
-    if "data_type" in data:
-        if data.get("data_type") not in DATA_TYPES:
-            raise ValidationError("不支持的数据类型")
-        item.data_type = data.get("data_type")
-    if "unit" in data:
-        item.unit = (data.get("unit") or "").strip()
     if "required" in data:
         item.required = bool(data.get("required"))
     if "sort_order" in data:
         item.sort_order = int(data.get("sort_order") or 0)
-    if "caliber" in data:
-        item.caliber = data.get("caliber") or ""
-    if "formula" in data:
-        item.formula = data.get("formula") or ""
-    if "source_table" in data:
-        item.source_table = (data.get("source_table") or "").strip()
-    if "source_field" in data:
-        item.source_field = (data.get("source_field") or "").strip()
-    if "source_filter" in data:
-        item.source_filter = (data.get("source_filter") or "").strip()
-    if "effective_from" in data:
-        item.effective_from = _parse_date(data.get("effective_from"))
 
-    db.session.commit()
+    master_fields = {
+        "name",
+        "data_type",
+        "unit",
+        "caliber",
+        "formula",
+        "source_table",
+        "source_field",
+        "source_filter",
+        "effective_from",
+    }
+    if master_fields & set(data):
+        item_service.update_item(item.data_item, data)
+    else:
+        db.session.commit()
     return item
 
 
@@ -211,8 +191,8 @@ def publish_template(template):
 
     template.status = "PUBLISHED"
     for item in template.items:
-        if item.effective_from is None:
-            item.effective_from = template.effective_from
+        if item.data_item.effective_from is None:
+            item.data_item.effective_from = template.effective_from
 
     db.session.commit()
     return template
@@ -244,18 +224,10 @@ def clone_template(template):
     for item in template.items:
         cloned.items.append(
             TemplateItem(
+                data_item_id=item.data_item_id,
                 item_code=item.item_code,
-                name=item.name,
-                data_type=item.data_type,
-                unit=item.unit,
                 required=item.required,
                 sort_order=item.sort_order,
-                caliber=item.caliber,
-                formula=item.formula,
-                source_table=item.source_table,
-                source_field=item.source_field,
-                source_filter=item.source_filter,
-                effective_from=None,
             )
         )
 
