@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 
-from . import fail, ok, require_roles
+from . import current_identity, fail, ok, require_roles
 from ..extensions import db
 from ..models.report import ReportInstance
 from ..models.workflow import Receipt, ReportVersion, Submission
@@ -24,11 +24,13 @@ def _payload():
 
 
 def _actor():
-    return request.headers.get("X-User") or request.headers.get("X-Role", "")
+    role, username = current_identity()
+    return username or role or ""
 
 
 def _role():
-    return request.headers.get("X-Role", "")
+    role, _ = current_identity()
+    return role or ""
 
 
 @bp.post("/reports/<int:instance_id>/versions")
