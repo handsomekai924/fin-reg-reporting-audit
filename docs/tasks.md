@@ -53,9 +53,9 @@
 | T18 | 报送与回执模拟 | u4 | `feature/yuziting` | T17 | 报文生成、Mock 回执、回执记录 | 提交后能收到模拟回执 |
 | T19 | 流程前端 | u4 | `feature/yuziting` | T16~T18 | 版本列表、审批页、回执页 | 页面可完成提交到回执 |
 | T20 | 审计日志 | u5 | `feature/houwei` | T02 | 审计表、写入钩子、查询接口 | 写操作均留痕且可检索 |
-| T21 | 数据追溯 | u5 | `feature/houwei` | T09、T20 | 单元格到源数据的血缘记录与接口 | 任一单元格可查到来源 |
+| T21 | 数据追溯 | u5 | `feature/houwei` | T09、T20 | 单元格到源数据的数据溯源记录与接口 | 任一单元格可查到来源 |
 | T22 | 报表导出 | u5 | `feature/houwei` | T09 | Excel 导出服务与下载接口 | 导出的表格与页面一致 |
-| T23 | 审计/追溯/导出前端 | u5 | `feature/houwei` | T20~T22 | 审计日志页、血缘视图、导出按钮 | 页面可查询与下载 |
+| T23 | 审计/追溯/导出前端 | u5 | `feature/houwei` | T20~T22 | 审计日志页、数据溯源视图、导出按钮 | 页面可查询与下载 |
 
 ### 每人的第一件事
 
@@ -63,7 +63,7 @@
 - **u2**：等 T01/T02 合并后开始 T07，先跑通"生成模拟数据 → 抽数 → 出报表"。
 - **u3**：与 u2 约定报表单元格的数据结构（行号、数据项、值），先写规则引擎单测。
 - **u4**：与 u1 约定版本表字段，与 u2 约定生成后如何创建版本。
-- **u5**：先定义审计日志与血缘表的字段，再做页面；导出可以最后做。
+- **u5**：先定义审计日志与数据溯源字段，再做页面；导出可以最后做。
 
 ## 4. 接口与数据约定
 
@@ -125,7 +125,7 @@
 | u2 | 模拟数据与报表生成 | `api/report*`、`services/extract*`、`services/generate*`、`models/business*`、`models/report*`、`seeds/`、`views/report/` |
 | u3 | 规则校验与整改 | `api/rule*`、`api/task*`、`services/validate*`、`services/rectif*`、`models/rule*`、`models/task*`、`views/rule/`、`views/task/` |
 | u4 | 版本、审批、报送与回执 | `api/version*`、`api/submission*`、`services/workflow*`、`services/receipt*`、`models/version*`、`models/approval*`、`views/approval/` |
-| u5 | 审计、追溯与导出 | `api/audit*`、`api/export*`、`services/audit*`、`services/export*`、`models/audit*`、`models/lineage*`、`views/audit/` |
+| u5 | 审计、追溯与导出 | `api/audit*`、`api/export*`、`services/audit*`、`services/export*`、`models/audit*`、`views/audit/` |
 
 - 完整通配符在 `scripts/switch-account.ps1` 的 `$Paths` 里，以那里为准；
 - 共享文件只有 u1 能改，其他人需要时找 u1；
