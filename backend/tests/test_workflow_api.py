@@ -14,16 +14,44 @@ def prepare_instance(client):
     return response.get_json()["data"]["id"]
 
 
-def test_version_and_approval_flow(client):
-    instance_id = prepare_instance(client)
-    version = client.post(
+def add_rule(client, instance_id, expression, severity="ERROR", code="WF-PASS"):
+    report = client.get(f"/api/v1/reports/{instance_id}", headers=REPORTER).get_json()["data"]
+    client.post(
+        "/api/v1/rules",
+        json={
+            "code": code,
+            "name": "工作流测试规则",
+            "rule_type": "threshold",
+            "template_id": report["template_id"],
+            "expression": expression,
+            "severity": severity,
+        },
+        headers=REPORTER,
+    )
+
+
+def pass_validation(client, instance_id):
+    add_rule(client, instance_id, "G01_ASSET_LOAN >= 0")
+    client.post(f"/api/v1/reports/{instance_id}/validate", headers=REPORTER)
+
+
+def create_version(client, instance_id):
+    return client.post(
         f"/api/v1/reports/{instance_id}/versions", headers=REPORTER
     ).get_json()["data"]
+
+
+def test_version_and_approval_flow(client):
+    instance_id = prepare_instance(client)
+    pass_validation(client, instance_id)
+    version = create_version(client, instance_id)
     assert version["status"] == "GENERATED"
     assert version["checksum"]
 
     reviewed = client.post(
-        f"/api/v1/versions/{version['id']}/review", headers=REPORTER
+        f"/api/v1/versions/{version['id']}/review",
+        json={"comment": "提交复核"},
+        headers=REPORTER,
     )
     assert reviewed.get_json()["data"]["status"] == "PENDING_REVIEW"
 
@@ -46,13 +74,68 @@ def test_version_and_approval_flow(client):
     assert data["receipt"]["receipt_no"]
 
 
+def test_submit_requires_validation(client):
+    instance_id = prepare_instance(client)
+    version = create_version(client, instance_id)
+    response = client.post(
+        f"/api/v1/versions/{version['id']}/review", headers=REPORTER
+    )
+    assert response.status_code == 400
+    assert "校验" in response.get_json()["message"]
+
+
+def test_blocker_rule_blocks_review(client):
+    instance_id = prepare_instance(client)
+    add_rule(
+        client,
+        instance_id,
+        "G01_ASSET_LOAN >= 999999999999",
+        severity="BLOCKER",
+        code="WF-BLOCK",
+    )
+    client.post(f"/api/v1/reports/{instance_id}/validate", headers=REPORTER)
+    version = create_version(client, instance_id)
+    response = client.post(
+        f"/api/v1/versions/{version['id']}/review", headers=REPORTER
+    )
+    assert response.status_code == 400
+    assert "禁止提交" in response.get_json()["message"]
+
+
+def test_warning_requires_comment(client):
+    instance_id = prepare_instance(client)
+    add_rule(
+        client,
+        instance_id,
+        "G01_ASSET_LOAN >= 999999999999",
+        severity="WARNING",
+        code="WF-WARN",
+    )
+    client.post(f"/api/v1/reports/{instance_id}/validate", headers=REPORTER)
+    version = create_version(client, instance_id)
+
+    blocked = client.post(
+        f"/api/v1/versions/{version['id']}/review", headers=REPORTER
+    )
+    assert blocked.status_code == 400
+    assert "警告" in blocked.get_json()["message"]
+
+    passed = client.post(
+        f"/api/v1/versions/{version['id']}/review",
+        json={"comment": "已核实差异原因"},
+        headers=REPORTER,
+    )
+    assert passed.status_code == 200
+
+
 def test_four_eyes_rule(client):
     instance_id = prepare_instance(client)
+    pass_validation(client, instance_id)
     creator = {"X-Role": "reporter", "X-User": "wangziyi"}
     version = client.post(
         f"/api/v1/reports/{instance_id}/versions", headers=creator
     ).get_json()["data"]
-    client.post(f"/api/v1/versions/{version['id']}/review", headers=REPORTER)
+    client.post(f"/api/v1/versions/{version['id']}/review", headers=creator)
     response = client.post(
         f"/api/v1/versions/{version['id']}/approve",
         headers={"X-Role": "approver", "X-User": "wangziyi"},
@@ -62,9 +145,8 @@ def test_four_eyes_rule(client):
 
 def test_returned_receipt(client):
     instance_id = prepare_instance(client)
-    version = client.post(
-        f"/api/v1/reports/{instance_id}/versions", headers=REPORTER
-    ).get_json()["data"]
+    pass_validation(client, instance_id)
+    version = create_version(client, instance_id)
     client.post(f"/api/v1/versions/{version['id']}/review", headers=REPORTER)
     client.post(
         f"/api/v1/versions/{version['id']}/approve",
@@ -76,7 +158,14 @@ def test_returned_receipt(client):
         json={"version_id": version["id"], "force_result": "RETURNED"},
         headers=REPORTER,
     )
-    assert response.get_json()["data"]["receipt"]["result"] == "RETURNED"
+    data = response.get_json()["data"]
+    assert data["receipt"]["result"] == "RETURNED"
+    assert data["task"]["source"] == "RECEIPT"
+    assert data["task"]["receipt_id"] == data["receipt"]["id"]
+    assert data["task"]["status"] == "OPEN"
+
+    tasks = client.get("/api/v1/tasks", headers=REPORTER).get_json()["data"]
+    assert any(task["source"] == "RECEIPT" for task in tasks)
 
     detail = client.get(f"/api/v1/versions/{version['id']}", headers=REPORTER)
     assert detail.get_json()["data"]["status"] == "RETURNED"
@@ -84,9 +173,8 @@ def test_returned_receipt(client):
 
 def test_reject_version(client):
     instance_id = prepare_instance(client)
-    version = client.post(
-        f"/api/v1/reports/{instance_id}/versions", headers=REPORTER
-    ).get_json()["data"]
+    pass_validation(client, instance_id)
+    version = create_version(client, instance_id)
     client.post(f"/api/v1/versions/{version['id']}/review", headers=REPORTER)
     response = client.post(
         f"/api/v1/versions/{version['id']}/reject",

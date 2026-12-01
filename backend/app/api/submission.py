@@ -101,10 +101,13 @@ def submit():
     version = db.session.get(ReportVersion, _payload().get("version_id"))
     if version is None:
         return fail("版本不存在", 40408, 404)
-    submission, receipt = service.submit(version, _payload().get("force_result"))
-    return ok(
-        {"submission": submission.to_dict(), "receipt": receipt.to_dict()}, "created"
+    submission, receipt, task = service.submit(
+        version, _payload().get("force_result")
     )
+    data = {"submission": submission.to_dict(), "receipt": receipt.to_dict()}
+    if task is not None:
+        data["task"] = task.to_dict()
+    return ok(data, "created")
 
 
 @bp.get("/submissions")
