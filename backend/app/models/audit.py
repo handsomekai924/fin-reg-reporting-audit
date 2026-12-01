@@ -16,6 +16,7 @@ class AuditLog(db.Model):
     action = db.Column(db.String(64), nullable=False, default="")
     object_type = db.Column(db.String(32), nullable=False, default="")
     object_id = db.Column(db.String(64), nullable=False, default="")
+    result = db.Column(db.String(16), nullable=False, default="SUCCESS")
     detail = db.Column(db.Text, nullable=False, default="")
     ip = db.Column(db.String(64), nullable=False, default="")
     created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
@@ -28,6 +29,7 @@ class AuditLog(db.Model):
             "action": self.action,
             "object_type": self.object_type,
             "object_id": self.object_id,
+            "result": self.result,
             "detail": self.detail,
             "ip": self.ip,
             "created_at": self.created_at.isoformat(),

@@ -14,12 +14,46 @@ def prepare_instance(client, app):
     return response.get_json()["data"]["id"]
 
 
-def test_audit_log_written_for_write_request(client, app):
+def test_business_audit_log(client, app):
+    instance_id = prepare_instance(client, app)
+    logs = client.get("/api/v1/audit/logs", headers=AUDITOR).get_json()["data"]
+
+    report_logs = [log for log in logs if log["action"] == "生成监管报表"]
+    assert report_logs
+    latest = report_logs[0]
+    assert latest["object_type"] == "report_instance"
+    assert latest["object_id"] == str(instance_id)
+    assert latest["result"] == "SUCCESS"
+    assert latest["actor"] == "reporter"
+
+    actions = {log["action"] for log in logs}
+    assert "创建模板" in actions
+    assert "发布模板" in actions
+    assert "生成报送期次" in actions
+    assert all(not log["action"].startswith(("POST", "PUT", "DELETE", "PATCH")) for log in logs)
+
+
+def test_read_requests_not_logged(client, app):
     prepare_instance(client, app)
-    response = client.get("/api/v1/audit/logs", headers=AUDITOR)
-    assert response.status_code == 200
-    logs = response.get_json()["data"]
-    assert any(log["action"].startswith("POST") for log in logs)
+    before = len(client.get("/api/v1/audit/logs", headers=AUDITOR).get_json()["data"])
+    client.get("/api/v1/reports", headers=REPORTER)
+    client.get("/api/v1/templates", headers=REPORTER)
+    after = len(client.get("/api/v1/audit/logs", headers=AUDITOR).get_json()["data"])
+    assert after == before
+
+
+def test_failed_action_logged(client):
+    response = client.post(
+        "/api/v1/templates",
+        json={"code": "G10", "name": "越权"},
+        headers=AUDITOR,
+    )
+    assert response.status_code == 403
+
+    logs = client.get("/api/v1/audit/logs", headers=AUDITOR).get_json()["data"]
+    failed = [log for log in logs if log["result"] == "FAILED"]
+    assert failed
+    assert failed[0]["action"] == "创建模板"
 
 
 def test_audit_logs_forbidden_for_reporter(client):
@@ -51,4 +85,6 @@ def test_export_xlsx(client, app):
     )
 
     logs = client.get("/api/v1/audit/logs", headers=AUDITOR).get_json()["data"]
-    assert any(log["action"] == "report.export" for log in logs)
+    export_logs = [log for log in logs if log["action"] == "导出报表"]
+    assert export_logs
+    assert export_logs[0]["object_id"] == str(instance_id)

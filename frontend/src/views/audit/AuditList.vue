@@ -30,14 +30,26 @@
 
     <el-table v-if="canViewLogs" v-loading="loadingLogs" :data="logs" border>
       <el-table-column prop="id" label="编号" width="70" />
-      <el-table-column prop="actor" label="操作人" min-width="120" />
-      <el-table-column prop="role" label="角色" min-width="100" />
-      <el-table-column prop="action" label="动作" min-width="190" />
-      <el-table-column prop="object_type" label="对象" min-width="120" />
-      <el-table-column prop="detail" label="详情" min-width="150" />
       <el-table-column label="时间" min-width="170">
         <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
       </el-table-column>
+      <el-table-column prop="actor" label="操作人" min-width="120" />
+      <el-table-column prop="role" label="角色" min-width="100" />
+      <el-table-column prop="action" label="业务动作" min-width="150" />
+      <el-table-column label="对象" min-width="150">
+        <template #default="{ row }">
+          {{ OBJECT_LABELS[row.object_type] || row.object_type }}
+          <span v-if="row.object_id">#{{ row.object_id }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="结果" width="90">
+        <template #default="{ row }">
+          <el-tag :type="row.result === 'SUCCESS' ? 'success' : 'danger'" size="small">
+            {{ row.result === 'SUCCESS' ? '成功' : '失败' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="detail" label="详情" min-width="160" />
     </el-table>
   </div>
 </template>
@@ -53,6 +65,17 @@ import { formatDateTime } from '../../utils/datetime'
 
 const user = useUserStore()
 const canViewLogs = computed(() => ['auditor', 'admin'].includes(user.role))
+
+const OBJECT_LABELS = {
+  report_template: '报送模板',
+  template_item: '数据项',
+  reporting_period: '报送期次',
+  report_instance: '监管报表',
+  validation_rule: '校验规则',
+  rectification_task: '整改任务',
+  report_version: '报送版本',
+  report_submission: '报送记录'
+}
 
 const instances = ref([])
 const instanceId = ref(null)
