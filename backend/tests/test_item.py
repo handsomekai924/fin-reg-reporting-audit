@@ -81,3 +81,47 @@ def test_referenced_item_cannot_be_deleted(client):
 
     response = client.delete(f"/api/v1/items/{link['data_item_id']}", headers=REPORTER)
     assert response.status_code == 400
+
+
+def test_published_template_freezes_item_snapshot(client):
+    item = client.post(
+        "/api/v1/items",
+        json={
+            "item_code": "IDX005",
+            "name": "冻结测试指标",
+            "unit": "万元",
+            "caliber": "旧口径",
+            "source_table": "loan_record",
+            "source_field": "balance",
+        },
+        headers=REPORTER,
+    ).get_json()["data"]
+    template_id = client.post(
+        "/api/v1/templates",
+        json={"code": "T5", "name": "冻结测试模板"},
+        headers=REPORTER,
+    ).get_json()["data"]["id"]
+    client.post(
+        f"/api/v1/templates/{template_id}/items",
+        json={"data_item_id": item["id"], "sort_order": 1},
+        headers=REPORTER,
+    )
+    client.post(f"/api/v1/templates/{template_id}/publish", headers=REPORTER)
+
+    before = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER).get_json()["data"]
+    assert before["items"][0]["caliber"] == "旧口径"
+    assert before["items"][0]["item_version"] == 1
+
+    client.put(
+        f"/api/v1/items/{item['id']}",
+        json={"caliber": "新口径"},
+        headers=REPORTER,
+    )
+
+    after = client.get(f"/api/v1/templates/{template_id}", headers=REPORTER).get_json()["data"]
+    assert after["items"][0]["caliber"] == "旧口径"
+    assert after["items"][0]["item_version"] == 1
+
+    master = client.get(f"/api/v1/items/{item['id']}", headers=REPORTER).get_json()["data"]
+    assert master["caliber"] == "新口径"
+    assert master["version"] == 2

@@ -2,12 +2,12 @@ from datetime import datetime, timezone
 
 from ..extensions import db
 
+FREQUENCIES = ("MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY")
+TEMPLATE_STATUSES = ("DRAFT", "PUBLISHED", "DEPRECATED")
+
 
 def _utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
-
-FREQUENCIES = ("MONTHLY", "QUARTERLY", "SEMIANNUAL", "YEARLY")
-TEMPLATE_STATUSES = ("DRAFT", "PUBLISHED", "DEPRECATED")
 
 
 class ReportTemplate(db.Model):
@@ -109,6 +109,7 @@ class TemplateItem(db.Model):
     item_code = db.Column(db.String(64), nullable=False)
     required = db.Column(db.Boolean, nullable=False, default=False)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
+    snapshot = db.Column(db.JSON, nullable=True)
 
     template = db.relationship("ReportTemplate", back_populates="items")
     data_item = db.relationship("DataItem", lazy="joined")
@@ -117,44 +118,53 @@ class TemplateItem(db.Model):
         db.UniqueConstraint("template_id", "item_code", name="uq_item_template_code"),
     )
 
+    def _field(self, key, default=None):
+        if self.snapshot:
+            value = self.snapshot.get(key)
+            return default if value is None else value
+        if self.data_item is not None:
+            value = getattr(self.data_item, key, None)
+            return default if value is None else value
+        return default
+
     @property
     def name(self):
-        return self.data_item.name if self.data_item else ""
+        return self._field("name", "")
 
     @property
     def data_type(self):
-        return self.data_item.data_type if self.data_item else "DECIMAL"
+        return self._field("data_type", "DECIMAL")
 
     @property
     def unit(self):
-        return self.data_item.unit if self.data_item else ""
+        return self._field("unit", "")
 
     @property
     def caliber(self):
-        return self.data_item.caliber if self.data_item else ""
+        return self._field("caliber", "")
 
     @property
     def formula(self):
-        return self.data_item.formula if self.data_item else ""
+        return self._field("formula", "")
 
     @property
     def source_table(self):
-        return self.data_item.source_table if self.data_item else ""
+        return self._field("source_table", "")
 
     @property
     def source_field(self):
-        return self.data_item.source_field if self.data_item else ""
+        return self._field("source_field", "")
 
     @property
     def source_filter(self):
-        return self.data_item.source_filter if self.data_item else ""
+        return self._field("source_filter", "")
 
     @property
     def effective_from(self):
-        return self.data_item.effective_from if self.data_item else None
+        return self._field("effective_from")
 
     def to_dict(self):
-        master = self.data_item.to_dict() if self.data_item else {}
+        data = self.snapshot or (self.data_item.to_dict() if self.data_item else {})
         return {
             "id": self.id,
             "template_id": self.template_id,
@@ -162,16 +172,16 @@ class TemplateItem(db.Model):
             "item_code": self.item_code,
             "required": self.required,
             "sort_order": self.sort_order,
-            "item_version": master.get("version"),
-            "name": master.get("name", ""),
-            "data_type": master.get("data_type", "DECIMAL"),
-            "unit": master.get("unit", ""),
-            "caliber": master.get("caliber", ""),
-            "formula": master.get("formula", ""),
-            "source_table": master.get("source_table", ""),
-            "source_field": master.get("source_field", ""),
-            "source_filter": master.get("source_filter", ""),
-            "effective_from": master.get("effective_from"),
+            "item_version": data.get("version"),
+            "name": data.get("name", ""),
+            "data_type": data.get("data_type", "DECIMAL"),
+            "unit": data.get("unit", ""),
+            "caliber": data.get("caliber", ""),
+            "formula": data.get("formula", ""),
+            "source_table": data.get("source_table", ""),
+            "source_field": data.get("source_field", ""),
+            "source_filter": data.get("source_filter", ""),
+            "effective_from": data.get("effective_from"),
         }
 
 

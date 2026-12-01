@@ -193,6 +193,9 @@ def publish_template(template):
     for item in template.items:
         if item.data_item.effective_from is None:
             item.data_item.effective_from = template.effective_from
+    for item in template.items:
+        if item.snapshot is None:
+            item.snapshot = item.data_item.to_dict()
 
     db.session.commit()
     return template
