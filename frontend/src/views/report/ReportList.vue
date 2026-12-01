@@ -9,7 +9,14 @@
           :value="item.id"
         />
       </el-select>
-      <el-input-number v-model="year" :min="2000" :max="2100" @change="loadPeriods" />
+      <el-date-picker
+        v-model="year"
+        type="year"
+        value-format="YYYY"
+        placeholder="年份"
+        class="year"
+        @change="loadPeriods"
+      />
       <el-select v-model="periodValue" placeholder="期次" class="period">
         <el-option
           v-for="item in periods"
@@ -78,7 +85,7 @@ const instances = ref([])
 const templateId = ref(null)
 const periodValue = ref('')
 const orgCode = ref('DEMO001')
-const year = ref(new Date().getFullYear())
+const year = ref(String(new Date().getFullYear()))
 const loading = ref(false)
 
 const detailVisible = ref(false)
@@ -98,7 +105,7 @@ async function loadPeriods() {
   periods.value = []
   if (!templateId.value) return
   try {
-    const response = await listPeriods({ template_id: templateId.value, year: year.value })
+    const response = await listPeriods({ template_id: templateId.value, year: Number(year.value) })
     periods.value = response.data
   } catch (error) {
     ElMessage.error(error.message)
@@ -169,6 +176,10 @@ onMounted(async () => {
 
 .period {
   width: 130px;
+}
+
+.year {
+  width: 120px;
 }
 
 .org {
