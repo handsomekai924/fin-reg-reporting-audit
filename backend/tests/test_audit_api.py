@@ -61,10 +61,10 @@ def test_audit_logs_forbidden_for_reporter(client):
     assert response.status_code == 403
 
 
-def test_lineage(client, app):
+def test_provenance(client, app):
     instance_id = prepare_instance(client, app)
     response = client.get(
-        f"/api/v1/reports/{instance_id}/lineage?item_code=G01_ASSET_LOAN",
+        f"/api/v1/reports/{instance_id}/provenance?item_code=G01_ASSET_LOAN",
         headers=REPORTER,
     )
     assert response.status_code == 200

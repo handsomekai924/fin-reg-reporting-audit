@@ -110,13 +110,13 @@ def list_logs():
     return ok([log.to_dict() for log in logs])
 
 
-@bp.get("/reports/<int:instance_id>/lineage")
+@bp.get("/reports/<int:instance_id>/provenance")
 @require_roles(*READ_ROLES)
-def get_lineage(instance_id):
+def get_provenance(instance_id):
     item_code = request.args.get("item_code")
     if not item_code:
         return fail("数据项编码不能为空", 40009, 400)
-    data = export_service.lineage(instance_id, item_code)
+    data = export_service.provenance(instance_id, item_code)
     if data is None:
         return fail("未找到该数据项的来源", 40409, 404)
     return ok(data)

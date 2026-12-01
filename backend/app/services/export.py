@@ -22,7 +22,7 @@ SOURCE_MODELS = {
 }
 
 
-def lineage(instance_id, item_code):
+def provenance(instance_id, item_code):
     instance = db.session.get(ReportInstance, instance_id)
     if instance is None:
         return None

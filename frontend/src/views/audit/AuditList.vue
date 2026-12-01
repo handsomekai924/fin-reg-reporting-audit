@@ -17,11 +17,11 @@
           :value="cell.item_code"
         />
       </el-select>
-      <el-button :disabled="!instanceId || !itemCode" @click="loadLineage">查看血缘</el-button>
+      <el-button :disabled="!instanceId || !itemCode" @click="loadProvenance">数据溯源</el-button>
       <el-button :disabled="!instanceId" @click="exportReport">下载报表</el-button>
     </div>
 
-    <el-table :data="lineage.sources" border>
+    <el-table :data="provenance.sources" border>
       <el-table-column prop="table" label="来源表" min-width="190" />
       <el-table-column prop="pk" label="记录主键" width="100" />
       <el-table-column prop="field" label="字段" min-width="110" />
@@ -81,7 +81,7 @@ const instances = ref([])
 const instanceId = ref(null)
 const cells = ref([])
 const itemCode = ref('')
-const lineage = ref({ sources: [] })
+const provenance = ref({ sources: [] })
 const logs = ref([])
 const loadingLogs = ref(false)
 
@@ -96,7 +96,7 @@ async function loadInstances() {
 
 async function loadDetail() {
   itemCode.value = ''
-  lineage.value = { sources: [] }
+  provenance.value = { sources: [] }
   if (!instanceId.value) return
   try {
     const response = await getReport(instanceId.value)
@@ -106,10 +106,10 @@ async function loadDetail() {
   }
 }
 
-async function loadLineage() {
+async function loadProvenance() {
   try {
-    const response = await api.getLineage(instanceId.value, itemCode.value)
-    lineage.value = response.data
+    const response = await api.getProvenance(instanceId.value, itemCode.value)
+    provenance.value = response.data
   } catch (error) {
     ElMessage.error(error.message)
   }
