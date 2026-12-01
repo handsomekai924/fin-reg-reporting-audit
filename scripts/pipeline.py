@@ -185,7 +185,7 @@ def run(args):
             "rule_type": "threshold",
             "template_id": template_id,
             "expression": "PIPE_LOAN >= 999999999999",
-            "severity": "ERROR",
+            "severity": "WARNING",
         },
     )
     results = api.post(f"/reports/{report_id}/validate", reporter)
